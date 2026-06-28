@@ -20,6 +20,25 @@ import { AxiosError } from 'axios'
 import i18next from 'i18next'
 import { toast } from 'sonner'
 
+function getResponseErrorMessage(data: unknown): string | undefined {
+  if (!data) return undefined
+  if (typeof data === 'string') return data.trim() || undefined
+  if (typeof data !== 'object') return undefined
+
+  const payload = data as {
+    error?: { message?: unknown }
+    message?: unknown
+    title?: unknown
+  }
+  const values = [payload.error?.message, payload.message, payload.title]
+
+  for (const value of values) {
+    if (typeof value === 'string' && value.trim()) return value.trim()
+  }
+
+  return undefined
+}
+
 export function handleServerError(error: unknown) {
   // eslint-disable-next-line no-console
   console.log(error)
@@ -36,7 +55,10 @@ export function handleServerError(error: unknown) {
   }
 
   if (error instanceof AxiosError) {
-    errMsg = error.response?.data.title
+    errMsg =
+      getResponseErrorMessage(error.response?.data) ||
+      error.message ||
+      i18next.t('Something went wrong!')
   }
 
   toast.error(errMsg)

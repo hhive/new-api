@@ -121,6 +121,12 @@ func main() {
 	// Subscription quota reset task (daily/weekly/monthly/custom)
 	service.StartSubscriptionQuotaResetTask()
 
+	if err := service.InitPlaygroundUploadStorage(); err != nil {
+		common.SysError("failed to initialize playground upload storage: " + err.Error())
+	} else {
+		service.StartPlaygroundUploadCleanupTask()
+	}
+
 	// Report this process as a system instance so the System Info page can show
 	// all currently alive nodes in multi-instance deployments.
 	service.StartSystemInstanceReporter()

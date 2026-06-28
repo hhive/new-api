@@ -62,9 +62,25 @@ func SetRelayRouter(router *gin.Engine) {
 	playgroundRouter := router.Group("/pg")
 	playgroundRouter.Use(middleware.RouteTag("relay"))
 	playgroundRouter.Use(middleware.SystemPerformanceCheck())
-	playgroundRouter.Use(middleware.UserAuth(), middleware.Distribute())
+	playgroundRouter.Use(middleware.UserAuth())
 	{
-		playgroundRouter.POST("/chat/completions", controller.Playground)
+			playgroundRouter.POST("/uploads", controller.PlaygroundUpload)
+			playgroundRouter.POST("/chat/completions", middleware.Distribute(), controller.Playground)
+		playgroundRouter.POST("/images/generations", controller.PlaygroundResolveImageUploads, middleware.Distribute(), controller.PlaygroundImageGenerate)
+		playgroundRouter.POST("/videos", controller.PlaygroundResolveVideoUploads, middleware.Distribute(), controller.PlaygroundVideoSubmit)
+		playgroundRouter.GET("/videos/:task_id", middleware.Distribute(), controller.PlaygroundVideoFetch)
+	}
+	playgroundVideoProxyRouter := router.Group("/pg")
+	playgroundVideoProxyRouter.Use(middleware.RouteTag("relay"))
+	playgroundVideoProxyRouter.Use(middleware.UserAuth())
+	{
+		playgroundVideoProxyRouter.GET("/uploads/:upload_id/content", controller.PlaygroundUploadContent)
+		playgroundVideoProxyRouter.GET("/videos/:task_id/content", controller.PlaygroundVideoContent)
+	}
+	playgroundPublicUploadRouter := router.Group("/pg")
+	playgroundPublicUploadRouter.Use(middleware.RouteTag("relay"))
+	{
+		playgroundPublicUploadRouter.GET("/uploads/:upload_id/public-content", controller.PlaygroundUploadPublicContent)
 	}
 	relayV1Router := router.Group("/v1")
 	relayV1Router.Use(middleware.RouteTag("relay"))

@@ -34,6 +34,7 @@ import (
 // ============================
 
 type requestPayload struct {
+	Model            string   `json:"model,omitempty"`
 	ReqKey           string   `json:"req_key"`
 	BinaryDataBase64 []string `json:"binary_data_base64,omitempty"`
 	ImageUrls        []string `json:"image_urls,omitempty"`
@@ -382,6 +383,9 @@ func (a *TaskAdaptor) convertToRequestPayload(req *relaycommon.TaskSubmitReq, in
 	r := requestPayload{
 		ReqKey: info.UpstreamModelName,
 		Prompt: req.Prompt,
+	}
+	if isNewAPIRelay(info.ApiKey) {
+		r.Model = info.UpstreamModelName
 	}
 
 	switch req.Duration {

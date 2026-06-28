@@ -17,6 +17,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { api } from '@/lib/api'
+import { ROLE } from '@/lib/roles'
+import { useAuthStore } from '@/stores/auth-store'
 
 import { API_ENDPOINTS } from './constants'
 import type {
@@ -24,7 +26,64 @@ import type {
   ChatCompletionResponse,
   ModelOption,
   GroupOption,
+  ImageGenerationRequest,
+  ImageGenerationResponse,
+  PlaygroundUploadKind,
+  PlaygroundUploadResult,
+  VideoGenerationRequest,
+  VideoTask,
 } from './types'
+
+const PLAYGROUND_GENERATION_FAILED_MESSAGE =
+  'Generation failed. Please try again later or switch models.'
+
+function getResponseErrorMessage(data: unknown): string | undefined {
+  if (!data) return undefined
+  if (typeof data === 'string') return data.trim() || undefined
+  if (typeof data !== 'object') return undefined
+
+  const payload = data as {
+    error?: { message?: unknown }
+    message?: unknown
+    title?: unknown
+  }
+  const values = [payload.error?.message, payload.message, payload.title]
+
+  for (const value of values) {
+    if (typeof value === 'string' && value.trim()) return value.trim()
+  }
+
+  return undefined
+}
+
+function getErrorMessage(error: unknown): string {
+  if (!error || typeof error !== 'object') {
+    return PLAYGROUND_GENERATION_FAILED_MESSAGE
+  }
+
+  const maybeAxiosError = error as {
+    message?: unknown
+    response?: { data?: unknown }
+  }
+
+  const responseMessage = getResponseErrorMessage(maybeAxiosError.response?.data)
+  if (responseMessage) return responseMessage
+
+  if (
+    typeof maybeAxiosError.message === 'string' &&
+    maybeAxiosError.message.trim()
+  ) {
+    return maybeAxiosError.message.trim()
+  }
+
+  return PLAYGROUND_GENERATION_FAILED_MESSAGE
+}
+
+export function getPlaygroundGenerationErrorMessage(error: unknown): string {
+  const role = useAuthStore.getState().auth.user?.role ?? ROLE.GUEST
+  if (role < ROLE.ADMIN) return PLAYGROUND_GENERATION_FAILED_MESSAGE
+  return getErrorMessage(error)
+}
 
 /**
  * Send chat completion request (non-streaming)
@@ -79,4 +138,76 @@ export async function getUserGroups(): Promise<GroupOption[]> {
     ratio: info.ratio,
     desc: info.desc,
   }))
+}
+
+export async function createImageGeneration(
+  payload: ImageGenerationRequest
+): Promise<ImageGenerationResponse> {
+  const res = await api.post(API_ENDPOINTS.IMAGES, payload, {
+    skipErrorHandler: true,
+  } as Record<string, unknown>)
+  return res.data
+}
+
+export async function uploadPlaygroundMedia(
+  file: File,
+  kind: PlaygroundUploadKind
+): Promise<PlaygroundUploadResult> {
+  const formData = new FormData()
+  formData.append('kind', kind)
+  formData.append('file', file)
+  const res = await api.post(API_ENDPOINTS.UPLOADS, formData)
+  return res.data.data
+}
+
+export function toPlaygroundUpload(
+  result: PlaygroundUploadResult
+): PlaygroundUpload {
+  return {
+    ...result,
+    previewUrl: getUploadContentUrl(result.id, result.kind),
+  }
+}
+
+export function getUploadContentUrl(
+  uploadId: string,
+  kind: PlaygroundUploadKind
+): string {
+  return `${API_ENDPOINTS.UPLOADS}/${encodeURIComponent(uploadId)}/content?kind=${encodeURIComponent(kind)}`
+}
+
+function unwrapVideoTask(data: unknown): VideoTask {
+  const task =
+    data &&
+    typeof data === 'object' &&
+    'data' in data &&
+    (data as { data?: unknown }).data
+      ? (data as { data: VideoTask & { id?: string } }).data
+      : (data as VideoTask & { id?: string })
+
+  if (!task.task_id && task.id) {
+    return { ...task, task_id: task.id }
+  }
+
+  return task
+}
+
+export async function createVideoTask(
+  payload: VideoGenerationRequest
+): Promise<VideoTask> {
+  const res = await api.post(API_ENDPOINTS.VIDEOS, payload, {
+    skipErrorHandler: true,
+  } as Record<string, unknown>)
+  return unwrapVideoTask(res.data)
+}
+
+export async function getVideoTask(taskId: string): Promise<VideoTask> {
+  const res = await api.get(`${API_ENDPOINTS.VIDEOS}/${taskId}`, {
+    disableDuplicate: true,
+  })
+  return unwrapVideoTask(res.data)
+}
+
+export function getVideoTaskContentUrl(taskId: string): string {
+  return `${API_ENDPOINTS.VIDEOS}/${encodeURIComponent(taskId)}/content`
 }

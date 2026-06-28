@@ -149,3 +149,88 @@ export interface GroupOption {
   ratio: number
   desc?: string
 }
+
+export interface ImageGenerationRequest {
+  model: string
+  group?: string
+  prompt: string
+  size?: string
+  quality?: string
+  n?: number
+  image_upload_ids?: string[]
+}
+
+export interface ImageGenerationItem {
+  url?: string
+  b64_json?: string
+  revised_prompt?: string
+}
+
+export interface ImageGenerationHistoryItem {
+  id: string
+  prompt: string
+  model: string
+  group?: string
+  size?: string
+  quality?: string
+  created_at: number
+  data: ImageGenerationItem[]
+}
+
+export interface ImageGenerationResponse {
+  created?: number
+  data?: ImageGenerationItem[]
+}
+
+export type VideoTaskStatus =
+  | 'queued'
+  | 'in_progress'
+  | 'completed'
+  | 'failed'
+  | 'unknown'
+
+export interface VideoGenerationRequest {
+  model: string
+  group?: string
+  prompt: string
+  aspect_ratio?: string
+  duration?: number
+  seconds?: string
+  quality?: string
+  image_upload_ids?: string[]
+  video_upload_ids?: string[]
+  audio_upload_ids?: string[]
+}
+
+export interface VideoTask {
+  task_id: string
+  model: string
+  group?: string
+  prompt?: string
+  status: VideoTaskStatus
+  progress?: number
+  aspect_ratio?: string
+  duration?: number
+  quality?: string
+  image_url?: string
+  video_url?: string
+  audio_url?: string
+  error?: string
+  created_at?: string
+  updated_at?: string
+}
+
+export type PlaygroundUploadKind = 'image' | 'video' | 'audio'
+
+export interface PlaygroundUploadResult {
+  id: string
+  kind: PlaygroundUploadKind
+  mime_type: string
+  original_name: string
+  size: number
+  expires_at: number
+}
+
+export interface PlaygroundUpload extends PlaygroundUploadResult {
+  previewUrl: string
+}

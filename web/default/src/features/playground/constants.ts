@@ -35,6 +35,9 @@ export const MESSAGE_STATUS = {
 // API endpoints
 export const API_ENDPOINTS = {
   CHAT_COMPLETIONS: '/pg/chat/completions',
+  IMAGES: '/pg/images/generations',
+  UPLOADS: '/pg/uploads',
+  VIDEOS: '/pg/videos',
   USER_MODELS: '/api/user/models',
   USER_GROUPS: '/api/user/self/groups',
 } as const
@@ -68,8 +71,13 @@ export const DEFAULT_PARAMETER_ENABLED: ParameterEnabled = {
 // Storage keys
 export const STORAGE_KEYS = {
   CONFIG: 'playground_config',
+  IMAGE_CONFIG: 'playground_image_config',
+  IMAGE_RESULTS: 'playground_image_results',
   MESSAGES: 'playground_messages',
   PARAMETER_ENABLED: 'playground_parameter_enabled',
+  VIDEO_CONFIG: 'playground_video_config',
+  VIDEO_TASKS: 'playground_video_tasks',
+  VIDEO_TASK_IDS: 'playground_video_task_ids',
 } as const
 
 // Error messages

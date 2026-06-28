@@ -35,7 +35,7 @@ type UsePlaygroundOptionsParams = {
   currentModel: string
   setGroups: (groups: GroupOption[]) => void
   setModels: (models: ModelOption[]) => void
-  updateConfig: <K extends keyof PlaygroundConfig>(
+  updateConfig: <K extends 'model' | 'group'>(
     key: K,
     value: PlaygroundConfig[K]
   ) => void
